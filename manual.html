@@ -1,0 +1,1107 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>심화탐구 설계기 v8 사용 매뉴얼</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&family=Noto+Serif+KR:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy: #0f1f3d;
+    --navy-mid: #1a3260;
+    --teal: #1eb8a0;
+    --teal-light: #56d4bf;
+    --gold: #f5c842;
+    --coral: #ff6b6b;
+    --lavender: #9b8fe8;
+    --sky: #4db8e8;
+    --bg: #f0f4fb;
+    --card: #ffffff;
+    --text: #1a2540;
+    --muted: #6b7a99;
+    --border: #dde3f0;
+    --step1: #4db8e8;
+    --step2: #9b8fe8;
+    --step3: #1eb8a0;
+    --step4: #f5c842;
+    --green: #22c55e;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Noto Sans KR', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.7;
+  }
+
+  /* ── Cover ── */
+  .cover {
+    background: linear-gradient(135deg, var(--navy) 0%, var(--navy-mid) 60%, #1d3a6b 100%);
+    color: white;
+    padding: 60px 24px 50px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .cover::before {
+    content: '';
+    position: absolute; top: -80px; right: -80px;
+    width: 320px; height: 320px;
+    background: radial-gradient(circle, rgba(30,184,160,0.2) 0%, transparent 70%);
+    border-radius: 50%;
+  }
+  .cover::after {
+    content: '';
+    position: absolute; bottom: -60px; left: 5%;
+    width: 240px; height: 240px;
+    background: radial-gradient(circle, rgba(245,200,66,0.12) 0%, transparent 70%);
+    border-radius: 50%;
+  }
+  .cover-inner { position: relative; z-index: 1; max-width: 720px; margin: 0 auto; }
+  .cover-badge {
+    display: inline-block;
+    background: rgba(255,255,255,0.12);
+    border: 1px solid rgba(255,255,255,0.25);
+    border-radius: 20px;
+    padding: 5px 16px;
+    font-size: 12px; color: var(--teal-light);
+    letter-spacing: 0.05em; margin-bottom: 20px; font-weight: 500;
+  }
+  .cover h1 {
+    font-family: 'Noto Serif KR', serif;
+    font-size: clamp(22px, 5vw, 34px);
+    font-weight: 700; line-height: 1.3; margin-bottom: 10px;
+  }
+  .cover h1 em { color: var(--teal-light); font-style: normal; }
+  .cover p { font-size: 15px; color: rgba(255,255,255,0.65); margin-bottom: 30px; }
+  .cover-chips {
+    display: flex; flex-wrap: wrap; justify-content: center; gap: 8px;
+  }
+  .cover-chip {
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 20px; padding: 5px 14px;
+    font-size: 12px; color: rgba(255,255,255,0.8);
+  }
+  .version-tag {
+    display: inline-block;
+    background: var(--teal); color: white;
+    border-radius: 8px; padding: 2px 10px;
+    font-size: 11px; font-weight: 900;
+    letter-spacing: 0.06em; margin-bottom: 14px;
+  }
+
+  /* ── What's New 배너 ── */
+  .new-banner {
+    max-width: 780px; margin: 28px auto 0;
+    padding: 0 20px;
+  }
+  .new-banner-inner {
+    background: linear-gradient(135deg, #0d5040, #0a3d2e);
+    border-radius: 16px; padding: 20px 24px;
+    border: 1.5px solid #1eb8a0;
+    display: flex; gap: 16px; align-items: flex-start;
+  }
+  .new-banner-icon { font-size: 28px; flex-shrink: 0; }
+  .new-banner-title { font-size: 13px; font-weight: 900; color: var(--teal-light); margin-bottom: 8px; }
+  .new-tag {
+    display: inline-block;
+    background: var(--teal); color: white;
+    border-radius: 4px; padding: 1px 8px;
+    font-size: 10px; font-weight: 900;
+    margin-right: 4px; vertical-align: middle;
+  }
+  .new-banner-list { list-style: none; }
+  .new-banner-list li {
+    font-size: 13px; color: rgba(255,255,255,0.8);
+    padding: 3px 0; line-height: 1.6;
+  }
+
+  /* ── TOC ── */
+  .toc { max-width: 780px; margin: 36px auto 0; padding: 0 20px; }
+  .toc-title { font-size: 13px; font-weight: 700; color: var(--muted); letter-spacing: 0.08em; margin-bottom: 14px; text-transform: uppercase; }
+  .toc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }
+  .toc-item {
+    background: white; border-radius: 12px;
+    border: 1.5px solid var(--border); padding: 12px 16px;
+    text-decoration: none; color: var(--text);
+    transition: all .18s; display: flex; align-items: center; gap: 10px;
+  }
+  .toc-item:hover {
+    border-color: var(--teal);
+    box-shadow: 0 4px 14px rgba(30,184,160,0.12);
+    transform: translateY(-1px);
+  }
+  .toc-num {
+    width: 26px; height: 26px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 900; flex-shrink: 0;
+  }
+  .toc-label { font-size: 13px; font-weight: 500; line-height: 1.3; }
+
+  /* ── Content ── */
+  .content { max-width: 780px; margin: 0 auto; padding: 36px 20px 80px; }
+
+  /* ── Section ── */
+  .section { margin-bottom: 60px; }
+  .section-anchor { position: relative; top: -20px; }
+  .section-header {
+    display: flex; align-items: center; gap: 14px;
+    margin-bottom: 24px; padding-bottom: 16px;
+    border-bottom: 2px solid var(--border);
+  }
+  .section-num {
+    width: 44px; height: 44px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; font-weight: 900; flex-shrink: 0;
+  }
+  .section-title h2 { font-size: 20px; font-weight: 700; margin-bottom: 2px; }
+  .section-title p { font-size: 13px; color: var(--muted); }
+
+  /* ── Card ── */
+  .card {
+    background: white; border-radius: 16px;
+    border: 1.5px solid var(--border);
+    padding: 22px 24px; margin-bottom: 16px;
+  }
+  .card-title {
+    font-size: 14px; font-weight: 700; color: var(--navy);
+    margin-bottom: 12px; display: flex; align-items: center; gap: 8px;
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--teal); flex-shrink: 0; }
+
+  /* ── Step Flow ── */
+  .step-flow { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; margin-bottom: 30px; }
+  .step-box {
+    background: white; border-radius: 14px;
+    border: 2px solid var(--border); padding: 16px 14px;
+    text-align: center; position: relative; transition: all .18s;
+  }
+  .step-box:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(0,0,0,0.07); }
+  .step-icon { font-size: 26px; margin-bottom: 8px; display: block; }
+  .step-num { font-size: 10px; font-weight: 900; letter-spacing: 0.06em; margin-bottom: 4px; text-transform: uppercase; }
+  .step-name { font-size: 13px; font-weight: 700; color: var(--navy); line-height: 1.3; }
+  .step-sub { font-size: 11px; color: var(--muted); margin-top: 4px; }
+  .progress-bar { height: 6px; background: var(--border); border-radius: 4px; overflow: hidden; margin: 8px 0; }
+  .progress-fill { height: 100%; border-radius: 4px; }
+
+  /* ── Checklist ── */
+  .checklist { list-style: none; }
+  .checklist li { display: flex; gap: 10px; align-items: flex-start; padding: 9px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+  .checklist li:last-child { border-bottom: none; }
+  .check-icon {
+    width: 20px; height: 20px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px; flex-shrink: 0; margin-top: 2px;
+  }
+  .check-ok { background: #dcfce7; color: #15803d; }
+  .check-warn { background: #fef9c3; color: #854d0e; }
+  .check-info { background: #e0f2fe; color: #075985; }
+  .check-stop { background: #fee2e2; color: #991b1b; }
+
+  /* ── Step Detail ── */
+  .step-detail {
+    background: white; border-radius: 16px;
+    border: 2px solid var(--border); overflow: hidden; margin-bottom: 20px;
+  }
+  .step-detail-header {
+    padding: 16px 22px; display: flex; align-items: center; gap: 12px;
+  }
+  .step-detail-badge {
+    border-radius: 20px; padding: 4px 12px;
+    font-size: 11px; font-weight: 900; letter-spacing: 0.04em;
+  }
+  .step-detail-title { font-size: 16px; font-weight: 700; }
+  .step-detail-body { padding: 0 22px 18px; }
+  .step-detail-desc { font-size: 13px; color: var(--muted); margin-bottom: 14px; line-height: 1.6; }
+
+  /* ── Input Items ── */
+  .input-list { display: flex; flex-direction: column; gap: 8px; }
+  .input-item {
+    display: flex; align-items: flex-start; gap: 10px;
+    background: var(--bg); border-radius: 10px; padding: 10px 14px; font-size: 13px;
+  }
+  .input-item-icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+  .input-item-label { font-weight: 700; color: var(--navy); }
+  .input-item-desc { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+  /* ── Example Box ── */
+  .example-box {
+    background: #f8faff; border: 1.5px dashed var(--border);
+    border-radius: 12px; padding: 14px 16px; margin: 10px 0;
+  }
+  .example-label {
+    font-size: 11px; font-weight: 700; color: var(--muted);
+    letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 8px;
+  }
+  .example-bad {
+    display: flex; gap: 8px; align-items: flex-start;
+    background: #fff1f2; border-radius: 8px; padding: 8px 12px;
+    margin-bottom: 6px; font-size: 12px; color: #9f1239;
+  }
+  .example-good {
+    display: flex; gap: 8px; align-items: flex-start;
+    background: #f0fdf9; border-radius: 8px; padding: 8px 12px;
+    font-size: 12px; color: #065f46;
+  }
+  .example-icon { font-size: 14px; flex-shrink: 0; margin-top: 1px; }
+
+  /* ── Tip / Warn / Info Box ── */
+  .tip-box {
+    background: #fffbeb; border-left: 4px solid var(--gold);
+    border-radius: 0 10px 10px 0; padding: 12px 16px;
+    font-size: 13px; color: #78350f; margin: 12px 0; line-height: 1.6;
+  }
+  .warn-box {
+    background: #fff1f2; border-left: 4px solid var(--coral);
+    border-radius: 0 10px 10px 0; padding: 12px 16px;
+    font-size: 13px; color: #9f1239; margin: 12px 0; line-height: 1.6;
+  }
+  .info-box {
+    background: #f0fdf9; border-left: 4px solid var(--teal);
+    border-radius: 0 10px 10px 0; padding: 12px 16px;
+    font-size: 13px; color: #065f46; margin: 12px 0; line-height: 1.6;
+  }
+
+  /* ── Prompt Boxes (3단계 전용) ── */
+  .prompt-row { display: flex; flex-direction: column; gap: 12px; margin-bottom: 16px; }
+  .prompt-card-mini {
+    border-radius: 14px; padding: 16px 18px; border: 1.5px solid;
+  }
+  .prompt-card-mini .p-num {
+    font-size: 11px; font-weight: 900; letter-spacing: 0.06em; margin-bottom: 4px;
+  }
+  .prompt-card-mini .p-title { font-size: 14px; font-weight: 700; margin-bottom: 6px; }
+  .prompt-card-mini .p-desc { font-size: 12px; color: var(--muted); line-height: 1.6; }
+  .prompt-card-mini .p-what {
+    font-size: 12px; font-weight: 700; margin-top: 8px; padding-top: 8px;
+    border-top: 1px solid rgba(0,0,0,0.06);
+  }
+  .prompt-card-mini .p-new {
+    display: inline-block; font-size: 10px; font-weight: 900;
+    background: var(--teal); color: white; border-radius: 4px;
+    padding: 1px 7px; margin-left: 6px; vertical-align: middle;
+  }
+
+  /* ── 점수표 ── */
+  .score-table { width: 100%; border-collapse: collapse; font-size: 12px; margin: 10px 0; }
+  .score-table th {
+    background: var(--navy); color: white; padding: 7px 10px;
+    font-weight: 700; text-align: left;
+  }
+  .score-table td { padding: 7px 10px; border-bottom: 1px solid var(--border); }
+  .score-table tr:last-child td { border-bottom: none; }
+  .score-table tr:nth-child(even) td { background: var(--bg); }
+  .score-new { color: var(--teal); font-weight: 700; }
+
+  /* ── Q&A ── */
+  .qa-list { display: flex; flex-direction: column; gap: 12px; }
+  .qa-item { background: white; border-radius: 12px; border: 1.5px solid var(--border); overflow: hidden; }
+  .qa-q {
+    padding: 14px 18px; font-size: 14px; font-weight: 700;
+    display: flex; gap: 10px; align-items: flex-start;
+    cursor: pointer; user-select: none;
+  }
+  .qa-q-badge {
+    background: var(--navy); color: white; border-radius: 6px;
+    padding: 1px 8px; font-size: 11px; font-weight: 900;
+    flex-shrink: 0; margin-top: 2px;
+  }
+  .qa-a { padding: 0 18px 14px 44px; font-size: 13px; color: var(--muted); line-height: 1.7; display: none; }
+  .qa-item.open .qa-a { display: block; }
+  .qa-item.open .qa-q { color: var(--teal); }
+  .qa-arrow { margin-left: auto; font-size: 12px; transition: transform .2s; flex-shrink: 0; }
+  .qa-item.open .qa-arrow { transform: rotate(180deg); }
+
+  /* ── Summary Banner ── */
+  .summary-banner {
+    background: linear-gradient(135deg, var(--navy), var(--navy-mid));
+    color: white; border-radius: 16px; padding: 24px 28px;
+    margin-bottom: 20px; position: relative; overflow: hidden;
+  }
+  .summary-banner::after {
+    content: ''; position: absolute; right: -30px; top: -30px;
+    width: 120px; height: 120px;
+    background: radial-gradient(circle, rgba(30,184,160,0.2) 0%, transparent 70%);
+    border-radius: 50%;
+  }
+  .summary-banner h3 { font-size: 16px; font-weight: 700; margin-bottom: 8px; color: var(--teal-light); }
+  .summary-banner p { font-size: 13px; color: rgba(255,255,255,0.75); line-height: 1.7; }
+
+  /* ── 탐구 단계 흐름도 ── */
+  .flow-steps { display: flex; flex-direction: column; gap: 4px; margin: 10px 0; }
+  .flow-step {
+    display: flex; gap: 10px; align-items: flex-start;
+    background: var(--bg); border-radius: 10px; padding: 8px 12px; font-size: 12px;
+  }
+  .flow-step-num {
+    width: 20px; height: 20px; border-radius: 50%;
+    background: var(--navy); color: white;
+    font-size: 10px; font-weight: 900; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .flow-step-text { color: var(--text); line-height: 1.5; }
+  .flow-step-text strong { color: var(--navy); }
+
+  /* ── num-list ── */
+  .num-list { counter-reset: item; list-style: none; }
+  .num-list li {
+    counter-increment: item; display: flex; gap: 12px;
+    font-size: 14px; padding: 8px 0; border-bottom: 1px solid var(--border); align-items: flex-start;
+  }
+  .num-list li:last-child { border-bottom: none; }
+  .num-list li::before {
+    content: counter(item);
+    background: var(--navy); color: white; border-radius: 50%;
+    width: 22px; height: 22px; display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 900; flex-shrink: 0; margin-top: 1px;
+  }
+
+  code {
+    background: var(--bg); border: 1px solid var(--border);
+    border-radius: 4px; padding: 1px 6px; font-size: 12px; color: var(--navy);
+  }
+
+  /* ── Footer ── */
+  .footer {
+    background: var(--navy); color: rgba(255,255,255,0.6);
+    text-align: center; padding: 30px 20px; font-size: 12px; line-height: 1.8;
+  }
+  .footer strong { color: var(--teal-light); }
+
+  /* ── Print ── */
+  @media print {
+    .cover { padding: 30px 20px; }
+    .cover::before, .cover::after { display: none; }
+    .new-banner-inner { break-inside: avoid; }
+    .step-detail { break-inside: avoid; }
+    .card { break-inside: avoid; }
+    .footer { display: none; }
+    body { background: white; }
+  }
+
+  @media (max-width: 520px) {
+    .step-flow { grid-template-columns: repeat(2, 1fr); }
+    .section-header { flex-direction: column; align-items: flex-start; gap: 10px; }
+    .toc-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<!-- ══ COVER ══ -->
+<div class="cover">
+  <div class="cover-inner">
+    <div class="version-tag">v 8</div>
+    <div class="cover-badge">📘 사용 설명서</div>
+    <h1>학생부 기반<br><em>3학년 심화탐구 설계기</em><br>완전 정복 가이드</h1>
+    <p>처음 쓰는 사람도 30분이면 탐구계획서 완성 ✓</p>
+    <div class="cover-chips">
+      <span class="cover-chip">👩‍🎓 학생용</span>
+      <span class="cover-chip">📚 독서 연계 포함</span>
+      <span class="cover-chip">🖨️ 인쇄 포함</span>
+    </div>
+
+    <a href="index.html"
+       style="display:inline-block;margin-top:18px;padding:10px 18px;border-radius:22px;
+              background:#1eb8a0;color:white;text-decoration:none;
+              font-size:13px;font-weight:800;">
+      🚀 프로그램 바로 열기
+    </a>
+  </div>
+</div>
+
+
+<!-- ══ TOC ══ -->
+<div class="toc">
+  <div class="toc-title">목차</div>
+  <div class="toc-grid">
+    <a class="toc-item" href="#sec0">
+      <div class="toc-num" style="background:#e0f2fe;color:#0369a1;">0</div>
+      <div class="toc-label">이 앱이 뭔가요?</div>
+    </a>
+    <a class="toc-item" href="#sec-flow">
+      <div class="toc-num" style="background:#f0fdf4;color:#15803d;font-size:16px;">★</div>
+      <div class="toc-label">전체 흐름 한눈에</div>
+    </a>
+    <a class="toc-item" href="#sec1">
+      <div class="toc-num" style="background:#e0f2fe;color:#0369a1;">1</div>
+      <div class="toc-label">시작 전 준비</div>
+    </a>
+    <a class="toc-item" href="#sec2">
+      <div class="toc-num" style="background:#dbeafe;color:#1d4ed8;">2</div>
+      <div class="toc-label">1단계 — 기록 정리</div>
+    </a>
+    <a class="toc-item" href="#sec3">
+      <div class="toc-num" style="background:#ede9fe;color:#6d28d9;">3</div>
+      <div class="toc-label">2단계 — 흐름 분석</div>
+    </a>
+    <a class="toc-item" href="#sec4">
+      <div class="toc-num" style="background:#f0fdf9;color:#0f6e56;">4</div>
+      <div class="toc-label">3단계 — AI 프롬프트</div>
+    </a>
+    <a class="toc-item" href="#sec5">
+      <div class="toc-num" style="background:#fefce8;color:#854d0e;">5</div>
+      <div class="toc-label">4단계 — 주제 확정</div>
+    </a>
+    <a class="toc-item" href="#sec6">
+      <div class="toc-num" style="background:#fff1f2;color:#9f1239;">6</div>
+      <div class="toc-label">저장·출력</div>
+    </a>
+    <a class="toc-item" href="#sec7">
+      <div class="toc-num" style="background:#f1f5f9;color:#334155;">Q</div>
+      <div class="toc-label">자주 묻는 질문</div>
+    </a>
+  </div>
+</div>
+
+<!-- ══ CONTENT ══ -->
+<div class="content">
+
+  <!-- ── 0. 이게 뭔가요 ── -->
+  <div class="section">
+    <div id="sec0" class="section-anchor"></div>
+    <div class="section-header">
+      <div class="section-num" style="background:#e0f2fe;color:#0369a1;">0</div>
+      <div class="section-title">
+        <h2>이 앱이 뭔가요?</h2>
+        <p>3학년 탐구 주제를 설계하는 자기주도 도구</p>
+      </div>
+    </div>
+
+    <div class="summary-banner">
+      <h3>한 줄 요약</h3>
+      <p>내 1·2학년 생기부를 들여다보고 → AI와 협업해 → 3학년에서 뭘 탐구할지 스스로 설계하는 앱입니다.<br>
+      탐구 주제 추천뿐 아니라, <strong>독서 연계·교내 활용·탐구계획서</strong>까지 한 번에 만들어요.</p>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><div class="dot"></div>이런 분들에게 딱 맞아요</div>
+      <ul class="checklist">
+        <li><div class="check-icon check-ok">✓</div><div>3학년인데 세특·창체에서 뭘 탐구할지 모르겠는 학생</div></li>
+        <li><div class="check-icon check-ok">✓</div><div>1·2학년 활동을 3학년 탐구와 자연스럽게 연결하고 싶은 학생</div></li>
+        <li><div class="check-icon check-ok">✓</div><div>AI를 활용해 주제를 정하고 싶지만 방법을 모르는 학생</div></li>
+        <li><div class="check-icon check-ok">✓</div><div>독서를 탐구 활동과 연결하는 방법을 찾는 학생</div></li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><div class="dot" style="background:var(--coral);"></div>이 앱이 하지 않는 것</div>
+      <ul class="checklist">
+        <li><div class="check-icon check-stop">✗</div><div><strong>AI가 탐구 주제를 대신 정해주지 않아요.</strong> AI는 아이디어를 줄 뿐, 최종 선택은 학생이 직접 합니다.</div></li>
+        <li><div class="check-icon check-stop">✗</div><div><strong>생기부 문장을 그대로 붙여넣는 게 아니에요.</strong> 핵심만 내 말로 짧게 요약해서 입력합니다.</div></li>
+        <li><div class="check-icon check-stop">✗</div><div><strong>이름·학번·학교명을 AI에게 보내지 않아요.</strong> 개인정보는 앱 안에서만 사용됩니다.</div></li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ── 전체 흐름 ── -->
+  <div class="section">
+    <div id="sec-flow" class="section-anchor"></div>
+    <div class="section-header">
+      <div class="section-num" style="background:#f0fdf4;color:#15803d;font-size:18px;">★</div>
+      <div class="section-title">
+        <h2>전체 흐름 한눈에</h2>
+        <p>4단계를 순서대로 따라가면 탐구계획서 완성!</p>
+      </div>
+    </div>
+
+    <div class="step-flow">
+      <div class="step-box" style="border-color:var(--step1);">
+        <span class="step-icon">📋</span>
+        <div class="step-num" style="color:var(--step1);">1단계</div>
+        <div class="step-name">학생부 기록 정리</div>
+        <div class="step-sub">탐구 씨앗 찾기</div>
+        <div class="progress-bar"><div class="progress-fill" style="width:25%;background:var(--step1);"></div></div>
+      </div>
+      <div class="step-box" style="border-color:var(--step2);">
+        <span class="step-icon">🔍</span>
+        <div class="step-num" style="color:var(--step2);">2단계</div>
+        <div class="step-name">탐구 흐름 분석</div>
+        <div class="step-sub">3학년 과목·진로 연결</div>
+        <div class="progress-bar"><div class="progress-fill" style="width:50%;background:var(--step2);"></div></div>
+      </div>
+      <div class="step-box" style="border-color:var(--step3);">
+        <span class="step-icon">🤖</span>
+        <div class="step-num" style="color:var(--step3);">3단계</div>
+        <div class="step-name">AI 프롬프트 생성</div>
+        <div class="step-sub">복사 → AI에 붙여넣기</div>
+        <div class="progress-bar"><div class="progress-fill" style="width:75%;background:var(--step3);"></div></div>
+      </div>
+      <div class="step-box" style="border-color:var(--step4);">
+        <span class="step-icon">✅</span>
+        <div class="step-num" style="color:var(--step4);">4단계</div>
+        <div class="step-name">주제 확정</div>
+        <div class="step-sub">탐구계획서 완성</div>
+        <div class="progress-bar"><div class="progress-fill" style="width:100%;background:var(--step4);"></div></div>
+      </div>
+    </div>
+
+    <div class="info-box">
+      💡 <strong>1→2→3→4 순서대로 진행하세요.</strong> 이전 단계로 돌아가서 수정하는 것도 언제든 가능합니다.
+    </div>
+  </div>
+
+  <!-- ── 1. 시작 전 준비 ── -->
+  <div class="section">
+    <div id="sec1" class="section-anchor"></div>
+    <div class="section-header">
+      <div class="section-num" style="background:#e0f2fe;color:#0369a1;">1</div>
+      <div class="section-title">
+        <h2>시작 전에 이것만 준비하세요</h2>
+        <p>앱을 열기 전 30초 체크리스트</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><div class="dot"></div>필요한 것</div>
+      <ul class="checklist">
+        <li>
+          <div class="check-icon check-info">📄</div>
+          <div>
+            <div><strong>1·2학년 학교생활기록부</strong> (나이스 학생서비스에서 출력하거나 기억을 떠올려도 OK)</div>
+            <div style="font-size:12px;color:var(--muted);margin-top:2px;">통째로 복사할 필요 없어요. 기억나는 활동·키워드를 머릿속에서 정리해도 충분합니다.</div>
+          </div>
+        </li>
+        <li>
+          <div class="check-icon check-info">📚</div>
+          <div>
+            <div><strong>3학년 수강 과목 목록</strong></div>
+            <div style="font-size:12px;color:var(--muted);margin-top:2px;">어떤 과목이 탐구 주제와 연결될지 생각해볼 거예요.</div>
+          </div>
+        </li>
+        <li>
+          <div class="check-icon check-info">🧭</div>
+          <div>
+            <div><strong>희망 진로·관심 학과 (있으면 좋음)</strong></div>
+            <div style="font-size:12px;color:var(--muted);margin-top:2px;">없어도 괜찮아요. 있으면 탐구 주제와 연결할 때 더 맞춤형 결과가 나옵니다.</div>
+          </div>
+        </li>
+        <li>
+          <div class="check-icon check-ok">💻</div>
+          <div>
+            <div><strong>인터넷이 되는 기기 (PC·태블릿·스마트폰 모두 가능)</strong></div>
+            <div style="font-size:12px;color:var(--muted);margin-top:2px;">앱을 설치하거나 가입하지 않아도 됩니다. 브라우저에서 HTML 파일을 열기만 하면 돼요.</div>
+          </div>
+        </li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><div class="dot" style="background:var(--gold);"></div>앱 열면 가장 먼저 — 학생 정보 입력</div>
+      <div style="font-size:14px;margin-bottom:12px;">상단 바에 있는 3가지 칸을 채워주세요.</div>
+      <div class="input-list">
+        <div class="input-item">
+          <span class="input-item-icon">🔢</span>
+          <div><div class="input-item-label">학번</div><div class="input-item-desc">예) 30101 → 3학년 1반 1번</div></div>
+        </div>
+        <div class="input-item">
+          <span class="input-item-icon">✏️</span>
+          <div><div class="input-item-label">이름</div><div class="input-item-desc">실명 입력</div></div>
+        </div>
+        <div class="input-item">
+          <span class="input-item-icon">📅</span>
+          <div><div class="input-item-label">작성일</div><div class="input-item-desc">오늘 날짜가 자동으로 들어가요.</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── 2. 1단계 ── -->
+  <div class="section">
+    <div id="sec2" class="section-anchor"></div>
+    <div class="section-header">
+      <div class="section-num" style="background:#dbeafe;color:#1d4ed8;">2</div>
+      <div class="section-title">
+        <h2>1단계 — 학생부 기록 정리</h2>
+        <p>내 1·2학년 기록에서 탐구 씨앗 찾기</p>
+      </div>
+    </div>
+
+    <div class="step-detail" style="border-color:var(--step1);">
+      <div class="step-detail-header" style="background:rgba(77,184,232,0.08);">
+        <div class="step-detail-badge" style="background:var(--step1);color:white;">1단계</div>
+        <div class="step-detail-title">학생부 기록 정리</div>
+      </div>
+      <div class="step-detail-body">
+        <div class="step-detail-desc">
+          생기부를 다시 읽고, 3학년 탐구로 이어질 만한 내용을 짧게 정리하는 단계예요.<br>
+          전체 문장을 통째로 복사하는 게 아니라 <strong>핵심만 내 말로 요약</strong>하는 게 포인트!
+        </div>
+
+        <div class="card-title" style="margin-bottom:10px;"><div class="dot"></div>입력할 항목 (1학년 · 2학년 동일)</div>
+        <div class="input-list">
+          <div class="input-item">
+            <span class="input-item-icon">📗</span>
+            <div><div class="input-item-label">과목 세특</div><div class="input-item-desc">탐구했던 내용, 관심 가진 개념을 키워드 중심으로 요약</div></div>
+          </div>
+          <div class="input-item">
+            <span class="input-item-icon">🎭</span>
+            <div><div class="input-item-label">창체 (자율·동아리·진로·봉사)</div><div class="input-item-desc">의미 있었던 활동을 1~2줄로</div></div>
+          </div>
+          <div class="input-item">
+            <span class="input-item-icon">💬</span>
+            <div><div class="input-item-label">행동특성·종합의견</div><div class="input-item-desc">선생님이 적어준 내 특성 (예: 논리적, 끈기 있음)</div></div>
+          </div>
+          <div class="input-item">
+            <span class="input-item-icon">🔁</span>
+            <div><div class="input-item-label">반복 키워드</div><div class="input-item-desc">1·2학년에 걸쳐 계속 나오는 관심사</div></div>
+          </div>
+          <div class="input-item">
+            <span class="input-item-icon">😔</span>
+            <div><div class="input-item-label">아쉬웠던 활동</div><div class="input-item-desc">더 깊이 탐구하지 못해 아쉬웠던 것</div></div>
+          </div>
+          <div class="input-item">
+            <span class="input-item-icon">💬</span>
+            <div><div class="input-item-label">다시 이어가고 싶은 문장</div><div class="input-item-desc">생기부에서 3학년에 발전시키고 싶은 표현</div></div>
+          </div>
+        </div>
+
+        <div class="example-box" style="margin-top:14px;">
+          <div class="example-label">✏️ 입력 예시 — 이렇게 써보세요!</div>
+          <div class="example-bad"><span class="example-icon">✗</span><div><strong>나쁜 예 (너무 길어요)</strong><br>"생명과학에서 유전자 발현 조절에 관한 단원을 학습하면서 생명현상의 정밀성과 복잡성에 깊은 관심을 갖게 되었으며 특히 후성유전학적 변화가..."</div></div>
+          <div class="example-good"><span class="example-icon">✓</span><div><strong>좋은 예 (핵심 키워드 요약)</strong><br>"생명과학 — 유전자 발현 조절 탐구 → 후성유전학에 관심 생김 / 환경 동아리 — 학교 분리배출 캠페인 기획"</div></div>
+        </div>
+
+        <div class="tip-box">
+          ⏱️ <strong>시간이 없다면?</strong> 각 칸에 한 문장씩만 입력해도 돼요.<br>
+          최소 <strong>1학년 기록 1개 + 2학년 기록 1개 + 반복 키워드 2개</strong>만 채우면 다음 단계로 넘어갈 수 있습니다!
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><div class="dot" style="background:var(--gold);"></div>이 단계가 끝나면</div>
+      <div style="font-size:14px;">하단의 <strong>"다음 단계 →"</strong> 버튼을 눌러 2단계로 이동하세요.</div>
+    </div>
+  </div>
+
+  <!-- ── 3. 2단계 ── -->
+  <div class="section">
+    <div id="sec3" class="section-anchor"></div>
+    <div class="section-header">
+      <div class="section-num" style="background:#ede9fe;color:#6d28d9;">3</div>
+      <div class="section-title">
+        <h2>2단계 — 탐구 흐름 분석</h2>
+        <p>내 기록과 3학년 과목·진로를 연결하기</p>
+      </div>
+    </div>
+
+    <div class="step-detail" style="border-color:var(--step2);">
+      <div class="step-detail-header" style="background:rgba(155,143,232,0.1);">
+        <div class="step-detail-badge" style="background:var(--step2);color:white;">2단계</div>
+        <div class="step-detail-title">탐구 흐름 분석</div>
+      </div>
+      <div class="step-detail-body">
+        <div class="step-detail-desc">
+          1단계에서 정리한 내용을 바탕으로, 3학년에서 어떤 탐구를 할 수 있을지 분석하는 단계예요.<br>
+          AI에 맡기기 전에 <strong>내가 먼저 스스로 생각</strong>해보는 중요한 과정!
+        </div>
+
+        <div class="card-title" style="margin-bottom:10px;"><div class="dot"></div>입력할 항목</div>
+        <div class="input-list">
+          <div class="input-item">
+            <span class="input-item-icon">🔁</span>
+            <div><div class="input-item-label">반복 관심사</div><div class="input-item-desc">1단계에서 찾은 반복 키워드를 다시 정리</div></div>
+          </div>
+          <div class="input-item">
+            <span class="input-item-icon">📚</span>
+            <div><div class="input-item-label">강점 교과</div><div class="input-item-desc">내 강점이 가장 잘 드러난 과목 (예: 생명과학, 수학)</div></div>
+          </div>
+          <div class="input-item">
+            <span class="input-item-icon">📖</span>
+            <div><div class="input-item-label">3학년 연결 과목</div><div class="input-item-desc">3학년 수강 과목 중 탐구와 연결할 수 있는 것</div></div>
+          </div>
+          <div class="input-item">
+            <span class="input-item-icon">🧠</span>
+            <div><div class="input-item-label">관련 교과 개념</div><div class="input-item-desc">탐구에 쓸 수 있는 교과 개념 (예: 유전자 발현 조절, 산화·환원)</div></div>
+          </div>
+          <div class="input-item">
+            <span class="input-item-icon">🧭</span>
+            <div><div class="input-item-label">희망 진로·학과</div><div class="input-item-desc">관심 있는 진로나 전공 (없으면 비워도 OK)</div></div>
+          </div>
+          <div class="input-item">
+            <span class="input-item-icon">🔬</span>
+            <div><div class="input-item-label">탐구 성향 선택 (10가지 중 복수 클릭)</div><div class="input-item-desc">📄문헌분석형 · 📊자료분석형 · 🧪실험형 · 📋설문조사형 · 🎤인터뷰형 · 🔄사례비교형 · 💬토론·비평형 · 🛠️제작·개발형 · 📣캠페인·실천형 · 🌐융합탐구형</div></div>
+          </div>
+          <div class="input-item">
+            <span class="input-item-icon">🕳️</span>
+            <div><div class="input-item-label">기록의 빈틈</div><div class="input-item-desc">3학년에서 보완하면 좋은 점 (예: 이론만 있고 데이터 분석이 부족함)</div></div>
+          </div>
+          <div class="input-item">
+            <span class="input-item-icon">🚀</span>
+            <div><div class="input-item-label">심화 방향</div><div class="input-item-desc">기존 활동을 어떻게 더 깊게 발전시킬지</div></div>
+          </div>
+        </div>
+
+        <div class="example-box" style="margin-top:14px;">
+          <div class="example-label">✏️ 입력 예시</div>
+          <div class="example-good"><span class="example-icon">✓</span><div>
+            <strong>기록의 빈틈:</strong> "캠페인·주장 수준에서 그쳤던 환경 활동을 데이터·논문 기반으로 심화해야 함"<br>
+            <strong>심화 방향:</strong> "기후 변화 캠페인 → 지역 기온 데이터와 호흡기 질환 발생률 상관관계 통계 분석"
+          </div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── 4. 3단계 ── -->
+  <div class="section">
+    <div id="sec4" class="section-anchor"></div>
+    <div class="section-header">
+      <div class="section-num" style="background:#f0fdf9;color:#0f6e56;">4</div>
+      <div class="section-title">
+        <h2>3단계 — AI 프롬프트 생성</h2>
+        <p>ChatGPT·Claude에 붙여넣을 질문 자동 생성</p>
+      </div>
+    </div>
+
+    <div class="warn-box">
+      ⚠️ <strong>개인정보 주의!</strong> AI에 입력할 때 이름·학번·학교명·주소·가족 정보는 절대 넣지 마세요.<br>
+      앱에서 자동으로 생성되는 프롬프트는 이 내용이 이미 빠져 있어요.
+    </div>
+
+    <div class="step-detail" style="border-color:var(--step3);">
+      <div class="step-detail-header" style="background:rgba(30,184,160,0.08);">
+        <div class="step-detail-badge" style="background:var(--step3);color:white;">3단계</div>
+        <div class="step-detail-title">AI 프롬프트 생성</div>
+      </div>
+      <div class="step-detail-body">
+        <div class="step-detail-desc">
+          앱이 1·2단계에서 입력한 내용을 바탕으로 AI에게 줄 질문(프롬프트)을 자동으로 만들어줘요.<br>
+          학생은 <strong>📋 복사 버튼</strong>을 누르고 ChatGPT 또는 Claude 창에 붙여넣으면 됩니다!
+        </div>
+
+        <div class="card-title" style="margin-bottom:12px;"><div class="dot"></div>3가지 프롬프트 — 순서대로 사용하세요</div>
+
+        <div class="prompt-row">
+
+          <div class="prompt-card-mini" style="border-color:var(--teal);background:rgba(30,184,160,0.05);">
+            <div class="p-num" style="color:var(--teal);">① 주제 추천 프롬프트</div>
+            <div class="p-title">내 생기부 → 탐구 주제 후보 5개 생성</div>
+            <div class="p-desc">1·2단계에서 입력한 내용을 AI가 분석해 나에게 맞는 심화탐구 주제 5개를 만들어줍니다.</div>
+            <div class="p-what">
+              AI가 주제마다 돌려주는 것:
+              탐구 주제명 · 연결 근거 · 심화 지점 · 교과 개념 · 탐구 질문 2개 · 탐구 방법(10단계 흐름)<span class="p-new">NEW</span> · 추천 도서 1~2권<span class="p-new">NEW</span> · 교내 활용 방식<span class="p-new">NEW</span> · 추천도 ★★★
+            </div>
+          </div>
+
+          <div class="prompt-card-mini" style="border-color:var(--sky);background:rgba(77,184,232,0.05);">
+            <div class="p-num" style="color:var(--sky);">② 주제 검증 프롬프트</div>
+            <div class="p-title">①의 결과를 다시 AI에게 평가시키기</div>
+            <div class="p-desc">①에서 받은 주제 목록을 앱에 붙여넣으면 검증 프롬프트가 자동 생성됩니다. 8가지 기준으로 평가받아요.</div>
+            <div class="p-what">
+              v8 검증 기준 8가지: 연계성 · 심화성 · 교과성 · 실행가능성 · 진로적합성 · 독서 연계 가능성<span class="p-new">NEW</span> · 기록가능성 · 차별성<br>
+              각 기준마다 상/중/하 평가 + 수정 방향 + A(이대로)/B(수정 후)/C(다른 주제) 최종 판단
+            </div>
+          </div>
+
+          <div class="prompt-card-mini" style="border-color:var(--lavender);background:rgba(155,143,232,0.05);">
+            <div class="p-num" style="color:var(--lavender);">③ 탐구계획서 구체화 프롬프트</div>
+            <div class="p-title">최종 선택 주제 → 탐구계획서 완성</div>
+            <div class="p-desc">주제명과 선택 이유를 입력하면 실제 탐구계획서 초안이 만들어집니다. 12가지 항목이 모두 채워져요.</div>
+            <div class="p-what">
+              계획서 12항목: 탐구 주제 · 탐구 동기 · 연계성 · 심화 지점 · 교과 개념 · 핵심 질문 2개 · 탐구 방법 · 독서 연계 계획<span class="p-new">NEW</span> · 산출물 및 교내 활용<span class="p-new">NEW</span> · 3~4주 실행 계획 · 세특 기록 포인트 · 자기성장 방향 + <strong>한 줄 소개문</strong><span class="p-new">NEW</span> + <strong>주의사항 및 한계</strong><span class="p-new">NEW</span>
+            </div>
+          </div>
+
+        </div>
+
+        <div class="card-title" style="margin-bottom:10px;"><div class="dot" style="background:var(--sky);"></div>사용 방법 (클릭 3번이면 끝!)</div>
+        <ol class="num-list">
+          <li>앱에서 <code>📋 복사</code> 버튼 클릭 → "복사 완료!" 메시지 확인</li>
+          <li>ChatGPT 또는 Claude 창을 열어요 (앱 안에 바로가기 버튼이 있어요)</li>
+          <li>채팅창에 <code>Ctrl+V</code> (Mac은 <code>Cmd+V</code>) 로 붙여넣기 후 전송!</li>
+        </ol>
+
+        <div class="tip-box" style="margin-top:12px;">
+          💡 <strong>①→②→③ 순서가 중요해요!</strong><br>
+          ①의 결과를 받은 다음 ②에서 검증하고, 검증을 마친 후에 ③으로 계획서를 만드는 게 가장 좋은 결과를 냅니다.
+        </div>
+
+        <div style="margin-top:16px;">
+          <div class="card-title" style="margin-bottom:10px;"><div class="dot" style="background:var(--lavender);"></div>v8 새 기능 미리보기 — 독서 연계 결과 예시</div>
+          <div class="example-box">
+            <div class="example-label">🔖 ①에서 AI가 돌려주는 독서 연계 예시 (환경·생명과학 계열 학생)</div>
+            <div class="example-good"><span class="example-icon">📖</span><div>
+              <strong>추천 도서:</strong> 『침묵의 봄』 (레이첼 카슨) — 농약이 생태계에 미치는 영향을 탐구의 배경 문제의식으로 활용할 수 있음<br>
+              <strong>추천 도서:</strong> 『기후 변화의 과학』 (데이비드 아처) — 기온 데이터 해석 방식을 교과 개념과 연결하는 데 활용<br>
+              <strong>후속 활동:</strong> 책에서 제기한 문제와 나의 탐구 주제를 비교 정리 → 교내 발표 자료로 확장
+            </div></div>
+          </div>
+        </div>
+
+        <div style="margin-top:14px;">
+          <div class="card-title" style="margin-bottom:10px;"><div class="dot" style="background:var(--gold);"></div>v8 새 기능 — 탐구 전개 10단계 흐름</div>
+          <div style="font-size:12px;color:var(--muted);margin-bottom:8px;">v8에서는 AI가 탐구 방법을 아래 10단계 흐름으로 구체적으로 제시합니다.</div>
+          <div class="flow-steps">
+            <div class="flow-step"><div class="flow-step-num">1</div><div class="flow-step-text"><strong>문제의식 형성</strong> — 실생활·뉴스·사회 현상에서 출발</div></div>
+            <div class="flow-step"><div class="flow-step-num">2</div><div class="flow-step-text"><strong>탐구 질문 구체화</strong> — "왜 중요한지?", "어떤 영향이?" 등으로 초점 잡기</div></div>
+            <div class="flow-step"><div class="flow-step-num">3</div><div class="flow-step-text"><strong>탐구 계획 수립</strong> — 자료 수집 방법, 변수 설정 등</div></div>
+            <div class="flow-step"><div class="flow-step-num">4</div><div class="flow-step-text"><strong>배경 조사</strong> — 교과 개념 정리, <strong>독서</strong>, 통계·사례 수집</div></div>
+            <div class="flow-step"><div class="flow-step-num">5</div><div class="flow-step-text"><strong>핵심 활동 수행</strong> — 설문·인터뷰·사례분석·관찰 등 (고등학생이 실제로 가능한 것)</div></div>
+            <div class="flow-step"><div class="flow-step-num">6</div><div class="flow-step-text"><strong>교과 개념으로 분석</strong> — 배운 개념·사고 도구로 결과 해석</div></div>
+            <div class="flow-step"><div class="flow-step-num">7</div><div class="flow-step-text"><strong>결과 해석 및 자기 성찰</strong> — 시행착오, 한계, 느낀 점</div></div>
+            <div class="flow-step"><div class="flow-step-num">8</div><div class="flow-step-text"><strong>후속 활동 기획</strong> — 포스터·발표·제안서·캠페인 등 교내 활용</div></div>
+            <div class="flow-step"><div class="flow-step-num">9</div><div class="flow-step-text"><strong>구체적 해결방안 제시</strong> — 학문적·실천적 개선 아이디어</div></div>
+            <div class="flow-step"><div class="flow-step-num">10</div><div class="flow-step-text"><strong>자기 성장 기술</strong> — "이 탐구로 나는 무엇을 배웠고 어떻게 성장했는가?"</div></div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ── 5. 4단계 ── -->
+  <div class="section">
+    <div id="sec5" class="section-anchor"></div>
+    <div class="section-header">
+      <div class="section-num" style="background:#fefce8;color:#854d0e;">5</div>
+      <div class="section-title">
+        <h2>4단계 — 주제 확정 &amp; 탐구계획서</h2>
+        <p>AI 결과 직접 평가 → 최종 탐구계획서 완성</p>
+      </div>
+    </div>
+
+    <div class="info-box">
+      💡 AI 제안을 그대로 쓰면 안 돼요. <strong>내 실제 경험, 수강 과목, 학교 여건에 맞게 수정</strong>해야 진짜 내 탐구계획서가 됩니다.
+    </div>
+
+    <div class="step-detail" style="border-color:var(--step4);">
+      <div class="step-detail-header" style="background:rgba(245,200,66,0.1);">
+        <div class="step-detail-badge" style="background:var(--step4);color:var(--navy);">4단계</div>
+        <div class="step-detail-title">주제 확정 &amp; 탐구계획서</div>
+      </div>
+      <div class="step-detail-body">
+
+        <div class="card-title" style="margin-bottom:10px;"><div class="dot" style="background:var(--sky);"></div>A. AI 후보 주제 검토</div>
+        <div class="input-list" style="margin-bottom:14px;">
+          <div class="input-item">
+            <span class="input-item-icon">📝</span>
+            <div><div class="input-item-label">AI 전체 결과 붙여넣기</div><div class="input-item-desc">ChatGPT/Claude의 주제 추천 결과를 참고용으로 붙여넣어요</div></div>
+          </div>
+          <div class="input-item">
+            <span class="input-item-icon">🗂️</span>
+            <div><div class="input-item-label">후보 주제 1·2·3 입력</div><div class="input-item-desc">AI가 제안한 주제 중 마음에 드는 것 최대 3개 직접 적기</div></div>
+          </div>
+          <div class="input-item">
+            <span class="input-item-icon">⭐</span>
+            <div>
+              <div class="input-item-label">7가지 기준으로 별점 평가 (각 1~5점)</div>
+              <div class="input-item-desc">아래 표를 참고해 각 주제를 점수로 평가해 보세요</div>
+            </div>
+          </div>
+        </div>
+
+        <table class="score-table">
+          <thead>
+            <tr><th>평가 기준</th><th>판단 질문</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>연계성</strong></td><td>내 1·2학년 활동과 자연스럽게 이어지는가?</td></tr>
+            <tr><td><strong>심화성</strong></td><td>예전 탐구보다 더 깊고 발전된 내용인가?</td></tr>
+            <tr><td><strong>교과성</strong></td><td>3학년 수강 과목의 핵심 개념이 들어가는가?</td></tr>
+            <tr><td><strong>실행가능성</strong></td><td>우리 학교에서 4~8주 내에 실제로 할 수 있는가?</td></tr>
+            <tr><td><strong>진로적합성</strong></td><td>내 관심 학과·진로와 연결되는가?</td></tr>
+            <tr><td><strong>차별성</strong></td><td>너무 흔하거나 추상적인 주제는 아닌가?</td></tr>
+            <tr><td><strong>기록가능성</strong></td><td>선생님이 관찰하고 세특에 써줄 장면이 있는가?</td></tr>
+          </tbody>
+        </table>
+
+        <div class="input-list" style="margin-top:10px;margin-bottom:14px;">
+          <div class="input-item">
+            <span class="input-item-icon">✅</span>
+            <div><div class="input-item-label">최종 선택 주제 &amp; 선택 이유</div><div class="input-item-desc">가장 높은 점수 또는 내 상황에 가장 맞는 주제를 선택</div></div>
+          </div>
+        </div>
+
+        <div class="card-title" style="margin-bottom:10px;"><div class="dot" style="background:var(--gold);"></div>B. 최종 탐구계획서 작성 (v8 기준 12항목)</div>
+        <div class="input-list">
+          <div class="input-item"><span class="input-item-icon">💭</span><div><div class="input-item-label">탐구 동기</div><div class="input-item-desc">왜 이 주제를 선택했는지, 어떤 경험·관찰에서 시작됐는지</div></div></div>
+          <div class="input-item"><span class="input-item-icon">🔗</span><div><div class="input-item-label">1·2학년 기록과의 연계성</div><div class="input-item-desc">생기부의 어떤 활동과 이어지는지 흐름으로 설명</div></div></div>
+          <div class="input-item"><span class="input-item-icon">📈</span><div><div class="input-item-label">심화·발전되는 지점</div><div class="input-item-desc">"예전에는 ○○ 수준이었다면, 이번에는 ○○까지 탐구한다"</div></div></div>
+          <div class="input-item"><span class="input-item-icon">🧩</span><div><div class="input-item-label">관련 교과 개념</div><div class="input-item-desc">예) 생명과학II — 유전자 발현 조절, 화학II — 산화·환원</div></div></div>
+          <div class="input-item"><span class="input-item-icon">❓</span><div><div class="input-item-label">핵심 탐구 질문 2개</div><div class="input-item-desc">"왜?", "어떤 조건에서?", "어떤 영향이?" 형태</div></div></div>
+          <div class="input-item"><span class="input-item-icon">🔬</span><div><div class="input-item-label">탐구 방법</div><div class="input-item-desc">고등학생이 실제로 할 수 있는 방법 (설문·인터뷰·사례분석 등)</div></div></div>
+          <div class="input-item"><span class="input-item-icon">📖</span><div><div class="input-item-label">독서 연계 계획 <span style="background:var(--teal);color:white;border-radius:4px;padding:1px 6px;font-size:10px;font-weight:700;margin-left:4px;">NEW</span></div><div class="input-item-desc">읽을 책 1~2권 + 탐구와의 연결 + 독서 후 할 활동 (예: 요약 정리, 비판적 의견 작성)</div></div></div>
+          <div class="input-item"><span class="input-item-icon">🏫</span><div><div class="input-item-label">예상 산출물 및 교내 활용 방식 <span style="background:var(--teal);color:white;border-radius:4px;padding:1px 6px;font-size:10px;font-weight:700;margin-left:4px;">NEW</span></div><div class="input-item-desc">보고서·포스터·발표 등 + 교내 활용 (예: 복도 전시, 학생회 제안서, 캠페인)</div></div></div>
+          <div class="input-item"><span class="input-item-icon">📅</span><div><div class="input-item-label">3~4주 실행 계획 (주차별)</div><div class="input-item-desc">1주: 문제의식 + 독서 시작 / 2주: 자료수집·활동 / 3주: 분석·산출물 / 4주: 성찰·발표</div></div></div>
+          <div class="input-item"><span class="input-item-icon">👁️</span><div><div class="input-item-label">세특 기록 포인트 (활동 장면 3가지)</div><div class="input-item-desc">선생님이 관찰하고 기록할 수 있는 구체적인 장면</div></div></div>
+          <div class="input-item"><span class="input-item-icon">🌱</span><div><div class="input-item-label">자기 성장 방향</div><div class="input-item-desc">이 탐구로 어떤 점에서 성장할 수 있는지 (학업·진로·인성)</div></div></div>
+        </div>
+
+        <div class="example-box" style="margin-top:14px;">
+          <div class="example-label">✏️ 독서 연계 계획 작성 예시</div>
+          <div class="example-good"><span class="example-icon">📖</span><div>
+            <strong>읽을 책:</strong> 『침묵의 봄』 (레이첼 카슨)<br>
+            <strong>탐구 연결:</strong> 화학물질이 생태계에 미치는 영향 → 나의 "미세먼지와 호흡기 질환" 탐구의 배경 근거로 활용<br>
+            <strong>독서 후 활동:</strong> 책에서 저자가 제기한 문제와 내 탐구 주제를 비교·정리해 한 페이지 요약 작성
+          </div></div>
+        </div>
+
+        <div class="tip-box" style="margin-top:14px;">
+          💡 모든 칸을 완벽하게 채우려 하지 않아도 돼요.<br>
+          <strong>핵심 내용을 먼저 채우고, 나머지는 선생님과 상담 후 보완</strong>하는 방식도 좋아요.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── 6. 저장·출력 ── -->
+  <div class="section">
+    <div id="sec6" class="section-anchor"></div>
+    <div class="section-header">
+      <div class="section-num" style="background:#fff1f2;color:#9f1239;">6</div>
+      <div class="section-title">
+        <h2>저장 · 출력</h2>
+        <p>작성한 내용을 저장하고 출력하는 방법</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><div class="dot" style="background:var(--teal);"></div>💾 제출 &amp; 저장</div>
+      <ol class="num-list">
+        <li>4단계 하단의 <strong>"💾 제출 &amp; 저장"</strong> 버튼을 클릭하세요.</li>
+        <li>학번과 이름이 입력되어 있어야 저장돼요. (미입력 시 경고 메시지가 뜹니다)</li>
+        <li>같은 학번으로 다시 저장하면 이전 내용이 업데이트됩니다.</li>
+      </ol>
+      <div class="warn-box" style="margin-top:12px;">
+        ⚠️ 데이터는 이 기기(브라우저)에 저장돼요. <strong>창을 닫기 전에 반드시 저장</strong>하세요! 저장 안 하면 데이터가 사라질 수 있어요.
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><div class="dot" style="background:var(--navy);"></div>🖨️ 출력 (PDF 저장)</div>
+      <ol class="num-list">
+        <li>화면 오른쪽 하단의 <strong>🖨️ 버튼</strong> 클릭</li>
+        <li>인쇄 창이 열리면 <strong>"PDF로 저장"</strong>을 선택해 PDF 파일로 저장 가능</li>
+        <li>출력물에는 1~4단계 내용 전체 + 서명란이 자동으로 포함됩니다</li>
+        <li>A4 용지에 맞게 자동으로 정리됩니다</li>
+      </ol>
+      <div class="info-box" style="margin-top:12px;">
+        💡 출력물은 교과 선생님께 드리는 상담 자료나 포트폴리오 자료로 바로 활용 가능해요!
+      </div>
+    </div>
+  </div>
+
+  <!-- ── 7. Q&A ── -->
+  <div class="section">
+    <div id="sec7" class="section-anchor"></div>
+    <div class="section-header">
+      <div class="section-num" style="background:#f1f5f9;color:#334155;">Q</div>
+      <div class="section-title">
+        <h2>자주 묻는 질문</h2>
+        <p>클릭하면 답변이 펼쳐져요</p>
+      </div>
+    </div>
+
+    <div class="qa-list">
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)">
+          <div class="qa-q-badge">Q</div>
+          <div>앱을 설치해야 하나요?</div>
+          <span class="qa-arrow">▼</span>
+        </div>
+        <div class="qa-a">아니요! 설치가 필요 없어요. HTML 파일을 인터넷 브라우저(Chrome, Edge, Safari 등)로 열기만 하면 바로 사용 가능합니다. 파일을 더블클릭하거나 브라우저 창으로 드래그해 열어보세요.</div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)">
+          <div class="qa-q-badge">Q</div>
+          <div>v8에서 가장 달라진 점은 뭔가요?</div>
+          <span class="qa-arrow">▼</span>
+        </div>
+        <div class="qa-a">크게 세 가지예요. ① 탐구 주제마다 읽으면 좋을 책 1~2권을 추천해 주고 탐구와 어떻게 연결할지 알려줍니다. ② AI가 탐구 방법을 10단계 흐름(문제의식 → 자기성장)으로 구체적으로 제시해줘요. ③ 탐구계획서에 독서 연계 계획, 교내 활용 방식, 발표·면접용 한 줄 소개문까지 추가됩니다.</div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)">
+          <div class="qa-q-badge">Q</div>
+          <div>독서를 꼭 해야 하나요?</div>
+          <span class="qa-arrow">▼</span>
+        </div>
+        <div class="qa-a">필수는 아니에요. 독서 연계는 탐구의 배경 근거를 더 풍부하게 만들어주는 선택 사항입니다. 다만, AI가 추천한 책 1권만 읽어도 탐구 계획서의 깊이가 훨씬 달라지고, 세특 기록에서 "독서를 바탕으로 탐구 배경을 심화했다"는 내용을 담을 수 있어요.</div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)">
+          <div class="qa-q-badge">Q</div>
+          <div>저장이 안 되는 것 같아요.</div>
+          <span class="qa-arrow">▼</span>
+        </div>
+        <div class="qa-a">학번과 이름이 입력되어 있는지 확인하세요. 두 항목이 없으면 저장이 안 됩니다. 또한 브라우저의 시크릿 모드(프라이빗 모드)에서는 저장이 안 될 수 있어요. 일반 창에서 다시 열어보세요.</div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)">
+          <div class="qa-q-badge">Q</div>
+          <div>생기부를 그대로 복사해 붙여넣어도 되나요?</div>
+          <span class="qa-arrow">▼</span>
+        </div>
+        <div class="qa-a">앱 내 입력 칸에는 괜찮아요. 단, ChatGPT·Claude 등 외부 AI에 보낼 때는 생기부 전문 문장을 통째로 붙여넣지 마세요. 앱이 자동으로 만드는 프롬프트는 핵심 키워드 중심으로 정리되어 있어서, 그대로 복사해서 쓰면 됩니다.</div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)">
+          <div class="qa-q-badge">Q</div>
+          <div>AI가 제안한 주제를 그대로 써도 되나요?</div>
+          <span class="qa-arrow">▼</span>
+        </div>
+        <div class="qa-a">안 됩니다! AI가 제안한 주제는 어디까지나 초안(아이디어)이에요. 학생 본인의 실제 경험, 3학년 수강 과목, 학교 여건, 실제 수행 가능성을 고려해서 반드시 수정·보완해야 해요. 4단계의 7가지 별점 평가가 이 판단을 도와줍니다.</div>
+      </div>
+
+
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)">
+          <div class="qa-q-badge">Q</div>
+          <div>중간에 저장하고 나중에 이어서 할 수 있나요?</div>
+          <span class="qa-arrow">▼</span>
+        </div>
+        <div class="qa-a">현재 버전은 "제출 &amp; 저장" 버튼을 눌러야만 데이터가 저장됩니다. 중간에 창을 닫으면 저장되지 않은 내용이 사라질 수 있어요. 작성 중 자리를 비울 때는 입력 내용을 메모장 등에 임시 복사해두는 것을 권장합니다.</div>
+      </div>
+
+
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)">
+          <div class="qa-q-badge">Q</div>
+          <div>스마트폰에서도 사용할 수 있나요?</div>
+          <span class="qa-arrow">▼</span>
+        </div>
+        <div class="qa-a">네! 모바일에서도 사용할 수 있어요. 다만 입력할 내용이 많아서 PC나 태블릿이 더 편리합니다. 스마트폰에서 파일을 열 때는 Chrome·Safari 브라우저 앱을 사용하세요.</div>
+      </div>
+
+      <div class="qa-item">
+        <div class="qa-q" onclick="toggleQA(this)">
+          <div class="qa-q-badge">Q</div>
+          <div>프롬프트가 너무 길어서 AI가 잘 이해 못하는 것 같아요.</div>
+          <span class="qa-arrow">▼</span>
+        </div>
+        <div class="qa-a">v8 프롬프트는 의도적으로 상세하게 설계되어 있어요. 더 구체적인 탐구 방법과 독서 연계를 얻기 위해서예요. Claude나 ChatGPT Plus(GPT-4o) 같은 최신 AI를 사용하면 긴 프롬프트도 잘 처리해요. 만약 응답이 불완전하다면 "위 내용 중 ③ 탐구 방법 10단계를 더 자세히 설명해줘"처럼 추가 질문을 하면 됩니다.</div>
+      </div>
+
+    </div>
+  </div>
+
+</div><!-- /content -->
+
+<!-- ══ FOOTER ══ -->
+<div class="footer">
+  <strong>학생부 기반 3학년 심화탐구 설계기 v8</strong> 사용 매뉴얼<br>
+  1단계부터 순서대로 따라가면 누구나 탐구계획서를 완성할 수 있어요 ✓<br>
+  <span style="font-size:11px;margin-top:6px;display:block;color:rgba(255,255,255,0.4);">인쇄 시 브라우저 인쇄 메뉴 → PDF로 저장 권장</span>
+</div>
+
+<script>
+function toggleQA(el) {
+  const item = el.closest('.qa-item');
+  item.classList.toggle('open');
+}
+</script>
+
+</body>
+</html>
